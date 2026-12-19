@@ -1,9 +1,2 @@
-export default function Home() {
-  return (
-    <main className="market-shell">
-      <p className="eyebrow">GOOD FOOD, GROWN CLOSE</p>
-      <h1>GreenBasket</h1>
-      <p>Fresh picks from your neighborhood farmers’ market.</p>
-    </main>
-  );
-}
+import Link from 'next/link';
+export default function Home(){return <main className="mx-auto max-w-[1280px] px-4 py-16 md:px-8 md:py-24"><section className="grid min-h-[420px] items-center gap-8 overflow-hidden rounded-xl bg-forest-green p-8 text-white md:grid-cols-2 md:p-16"><div className="space-y-6"><span className="inline-flex rounded-full bg-vivid-lime px-4 py-2 text-label-md text-on-vivid-lime">Good food, closer to home</span><h1 className="font-headline text-display-lg">Your local market, delivered fresh.</h1><p className="max-w-prose text-body-lg text-dark-on-surface-variant">Shop fresh groceries from trusted local stores across Bangladesh.</p><Link href="/shop" className="inline-flex rounded-full bg-vivid-lime px-6 py-4 text-label-lg text-on-vivid-lime hover:brightness-95">Explore the shop</Link></div><div className="grid aspect-square max-h-80 place-items-center rounded-xl bg-light-primary-container text-vivid-lime"><span className="material-symbols-outlined text-8xl">eco</span></div></section></main>}
