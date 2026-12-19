@@ -3,6 +3,39 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
+import { apiRequest } from '@/lib/api-client';
+
+type Category = { _id: string; name: string; slug: string };
+type ResourceState<T> = { data: T; loading: boolean; error: string; reload: () => void };
+
+function useHomeResource<T>(path: string, initial: T): ResourceState<T> {
+  const [data, setData] = useState(initial);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    apiRequest<{ items: T }>(path).then((result) => {
+      if (active) setData(result.items);
+    }).catch((reason: unknown) => {
+      if (active) setError(reason instanceof Error ? reason.message : 'This section could not be loaded.');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [path, attempt]);
+  return { data, loading, error, reload: () => setAttempt((value) => value + 1) };
+}
+
+function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <motion.section initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.45, ease: 'easeOut' }} className={className}>{children}</motion.section>;
+}
+
+function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description?: string }) {
+  return <div className="mb-7 max-w-2xl"><p className="text-label-md uppercase tracking-[0.16em] text-light-secondary">{eyebrow}</p><h2 className="mt-2 font-headline text-headline-lg max-md:text-headline-lg-mobile">{title}</h2>{description && <p className="mt-3 text-body-md text-light-on-surface-variant">{description}</p>}</div>;
+}
+
+const categoryIcons: Record<string, string> = { vegetables: 'nutrition', fruits: 'nutrition', 'dairy-eggs': 'egg_alt', 'meat-fish': 'set_meal', bakery: 'bakery_dining', beverages: 'local_cafe', snacks: 'cookie', staples: 'rice_bowl', spices: 'spa', household: 'home' };
 
 const heroSlides = [
   {
@@ -113,5 +146,15 @@ function HeroSlider() {
 }
 
 export default function HomePage() {
-  return <main className="mx-auto max-w-[1280px] space-y-16 px-4 py-6 md:space-y-24 md:px-8 md:py-10"><HeroSlider /></main>;
+  const categories = useHomeResource<Category[]>('/categories', []);
+  return <main className="mx-auto max-w-[1280px] space-y-16 px-4 py-6 md:space-y-24 md:px-8 md:py-10">
+    <HeroSlider />
+    <Reveal>
+      <SectionHeading eyebrow="A good place to start" title="Browse by category" description="Find the ingredients and essentials you need for the week." />
+      {categories.loading ? <div className="flex gap-3 overflow-hidden" aria-label="Loading categories">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-12 w-36 shrink-0 animate-pulse rounded-full bg-light-surface-container" />)}</div>
+        : categories.error ? <div role="alert" className="flex flex-wrap items-center gap-3 text-body-md text-light-error"><span>{categories.error}</span><button onClick={categories.reload} className="rounded-full border border-light-outline-variant px-4 py-2 text-label-md text-light-primary">Retry</button></div>
+          : categories.data.length ? <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">{categories.data.map((category) => <Link key={category._id} href={`/shop?category=${encodeURIComponent(category.slug)}`} className="inline-flex shrink-0 items-center gap-2 rounded-full border border-light-outline-variant bg-white px-4 py-3 text-label-lg transition-colors hover:bg-botanical-tint"><span className="material-symbols-outlined text-light-secondary" aria-hidden="true">{categoryIcons[category.slug] ?? 'category'}</span>{category.name}<span className="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">arrow_outward</span></Link>)}</div>
+            : <p className="text-body-md text-light-on-surface-variant">Categories will appear here when the market is ready.</p>}
+    </Reveal>
+  </main>;
 }
