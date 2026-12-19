@@ -32,10 +32,10 @@ export default function PaymentResultPage({ kind, tranId }: { kind: ResultKind; 
     try {
       const result = await apiRequest<{ transaction: PaymentStatus }>(`/payments/status/${encodeURIComponent(tranId)}`);
       setTransaction(result.transaction);
-      await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load payment details');
     } finally {
+      await refresh();
       setLoading(false);
     }
   }, [kind, refresh, tranId]);
