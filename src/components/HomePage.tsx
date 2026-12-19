@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { apiRequest } from '@/lib/api-client';
+import { EmptyState, ProductGrid, ProductSkeletons, type Product } from '@/components/CatalogUI';
 
 type Category = { _id: string; name: string; slug: string };
 type ResourceState<T> = { data: T; loading: boolean; error: string; reload: () => void };
@@ -147,6 +148,7 @@ function HeroSlider() {
 
 export default function HomePage() {
   const categories = useHomeResource<Category[]>('/categories', []);
+  const featured = useHomeResource<Product[]>('/products/featured', []);
   return <main className="mx-auto max-w-[1280px] space-y-16 px-4 py-6 md:space-y-24 md:px-8 md:py-10">
     <HeroSlider />
     <Reveal>
@@ -155,6 +157,13 @@ export default function HomePage() {
         : categories.error ? <div role="alert" className="flex flex-wrap items-center gap-3 text-body-md text-light-error"><span>{categories.error}</span><button onClick={categories.reload} className="rounded-full border border-light-outline-variant px-4 py-2 text-label-md text-light-primary">Retry</button></div>
           : categories.data.length ? <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">{categories.data.map((category) => <Link key={category._id} href={`/shop?category=${encodeURIComponent(category.slug)}`} className="inline-flex shrink-0 items-center gap-2 rounded-full border border-light-outline-variant bg-white px-4 py-3 text-label-lg transition-colors hover:bg-botanical-tint"><span className="material-symbols-outlined text-light-secondary" aria-hidden="true">{categoryIcons[category.slug] ?? 'category'}</span>{category.name}<span className="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">arrow_outward</span></Link>)}</div>
             : <p className="text-body-md text-light-on-surface-variant">Categories will appear here when the market is ready.</p>}
+    </Reveal>
+    <Reveal>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><SectionHeading eyebrow="Picked for your table" title="Featured groceries" description="Everyday favourites from the GreenBasket market." /><Link href="/shop" className="mb-7 inline-flex items-center gap-2 rounded-full border border-light-outline-variant px-5 py-3 text-label-lg transition-transform hover:-translate-y-0.5 hover:bg-botanical-tint">Explore all <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></div>
+      {featured.loading ? <ProductSkeletons count={8} />
+        : featured.error ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-light-error/30 bg-white p-5 text-body-md text-light-error"><span>{featured.error}</span><button onClick={featured.reload} className="rounded-full border border-light-outline-variant px-4 py-2 text-label-md text-light-primary">Retry</button></div>
+          : featured.data.length ? <ProductGrid products={featured.data.slice(0, 8)} className="grid-cols-1 items-stretch gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" guestRedirect="/" />
+            : <EmptyState title="The market is getting ready" description="Featured groceries will appear here as soon as stores add them." action={<Link href="/shop" className="rounded-full bg-light-primary px-6 py-3 text-label-lg text-white">Browse the shop</Link>} />}
     </Reveal>
   </main>;
 }
