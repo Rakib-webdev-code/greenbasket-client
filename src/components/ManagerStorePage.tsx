@@ -87,7 +87,7 @@ export default function ManagerStorePage() {
       : loading ? <div className="overflow-hidden rounded-lg border border-light-outline-variant bg-white"><ProductRowsSkeleton /></div>
       : products.length === 0 ? <EmptyState title="Your catalog is empty" description="Add your first product to start building your store catalog." action={<Link href="/dashboard/manager/add-product" className="rounded-full bg-light-primary px-6 py-3 text-label-lg text-white">Add a product</Link>} />
       : <section aria-label="Store products" className="overflow-hidden rounded-lg border border-light-outline-variant bg-white">
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[760px] border-collapse text-left">
             <thead className="bg-light-surface"><tr className="border-b border-light-outline-variant text-label-md text-light-on-surface-variant"><th className="px-4 py-3">Product</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Stock</th><th className="px-4 py-3 text-right">Actions</th></tr></thead>
             <tbody className="divide-y divide-light-outline-variant">{products.map((product) => <tr key={product._id} className="hover:bg-light-surface-container-low">
@@ -99,6 +99,10 @@ export default function ManagerStorePage() {
             </tr>)}</tbody>
           </table>
         </div>
+        <div className="divide-y divide-light-outline-variant md:hidden">{products.map((product) => <article key={product._id} className="space-y-3 p-4">
+          <div className="flex items-center gap-3"><img src={product.image} alt={product.name} className="size-14 shrink-0 rounded-md bg-light-surface-container object-cover"/><div className="min-w-0"><h3 className="truncate text-title-md">{product.name}</h3><p className="text-label-md text-light-on-surface-variant">{product.category?.name ?? 'Uncategorized'}</p></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-2"><div className="flex items-center gap-2 tabular-nums"><span className="text-label-lg">{formatBDT(product.discountPrice ?? product.price)}</span>{product.discountPrice != null && <del className="text-label-md text-light-on-surface-variant">{formatBDT(product.price)}</del>}</div><StatusBadge status={product.availability}/><span className="text-label-md text-light-on-surface-variant">{product.stock} units</span></div><div className="flex items-center gap-2"><button type="button" onClick={() => setEditing(product)} className="min-h-10 rounded-full border border-light-outline-variant px-4 text-label-md hover:bg-botanical-tint">Edit</button><button type="button" onClick={() => setRemoving(product)} className="min-h-10 rounded-full border border-light-error/50 px-4 text-label-md text-light-error hover:bg-tangerine-tint">Delete</button></div></div>
+        </article>)}</div>
       </section>}
     {editing && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditing(null); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="edit-product-title" className="w-full max-w-lg rounded-xl border border-light-outline-variant bg-white p-6 shadow-2xl">

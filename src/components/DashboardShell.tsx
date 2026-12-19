@@ -91,7 +91,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
       return;
     }
-    if (validSectionRole && sectionRole !== user.role) {
+    if (sectionRole !== undefined && (!validSectionRole || sectionRole !== user.role)) {
       setRedirecting(true);
       router.replace(dashboardFor(user.role));
       return;
