@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { dashboardFor, useAuth, type User } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
+import { apiRequest } from '@/lib/api-client';
 import { LoadingScreen } from '@/components/SiteShell';
 
 type DashboardRole = User['role'];
@@ -47,8 +48,8 @@ function pageTitle(pathname: string): string {
   return last.split('-').map((part) => part[0]?.toUpperCase() + part.slice(1)).join(' ');
 }
 
-function Sidebar({ role, pathname, onNavigate, cartCount, mobile = false }: {
-  role: DashboardRole; pathname: string; onNavigate: () => void; cartCount: number; mobile?: boolean;
+function Sidebar({ role, pathname, onNavigate, cartCount, pendingCount, mobile = false }: {
+  role: DashboardRole; pathname: string; onNavigate: () => void; cartCount: number; pendingCount: number; mobile?: boolean;
 }) {
   return <aside className={`flex w-64 shrink-0 flex-col justify-between border-r border-dark-outline-variant bg-forest-green p-6 text-light-on-primary ${mobile ? 'h-full' : 'sticky top-0 hidden h-screen lg:flex'}`}>
     <div className="flex flex-col gap-8">
@@ -61,7 +62,7 @@ function Sidebar({ role, pathname, onNavigate, cartCount, mobile = false }: {
         {navItems[role].map((item) => {
           const active = pathname === item.href || (item.href.endsWith('/overview') && pathname === `/dashboard/${role}`);
           return <Link key={item.href} href={item.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-full px-4 py-3 text-label-lg transition-colors ${active ? 'bg-vivid-lime text-on-vivid-lime' : 'text-dark-on-surface-variant hover:bg-light-primary-container hover:text-light-on-primary'}`}>
-            {icon(item.icon)}<span>{item.label}</span>{item.label === 'My Cart' && cartCount > 0 && <span className="ml-auto rounded-full bg-vivid-lime px-2 py-1 text-label-sm text-on-vivid-lime">{cartCount}</span>}
+            {icon(item.icon)}<span>{item.label}</span>{item.label === 'My Cart' && cartCount > 0 && <span className="ml-auto rounded-full bg-vivid-lime px-2 py-1 text-label-sm text-on-vivid-lime">{cartCount}</span>}{item.label === 'Manage Orders' && pendingCount > 0 && <span className="ml-auto rounded-full bg-light-primary-container px-2 py-1 text-label-sm text-vivid-lime">{pendingCount}</span>}
           </Link>;
         })}
       </nav>
@@ -80,6 +81,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
   const sectionRole = pathname.split('/')[2];
   const validSectionRole = sectionRole === 'customer' || sectionRole === 'manager' || sectionRole === 'admin';
   const title = useMemo(() => pageTitle(pathname), [pathname]);
@@ -100,6 +102,14 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   }, [loading, pathname, router, sectionRole, user, validSectionRole]);
 
   useEffect(() => { setDrawerOpen(false); setProfileOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (user?.role !== 'manager') return;
+    let active = true;
+    apiRequest<{ stats: { pendingOrders: number } }>('/manager/overview').then((overview) => {
+      if (active) setPendingCount(overview.stats.pendingOrders);
+    }).catch(() => { if (active) setPendingCount(0); });
+    return () => { active = false; };
+  }, [user?.role]);
   if (loading || redirecting || !user || (sectionRole !== undefined && (!validSectionRole || sectionRole !== user.role))) return <LoadingScreen />;
   const role = user.role;
   const initials = user.name.split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
@@ -121,11 +131,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     </div>}
   </div>;
   return <div className="flex min-h-screen bg-light-surface">
-    <Sidebar role={role} pathname={pathname} onNavigate={() => setDrawerOpen(false)} cartCount={cart.totalQuantity} />
+    <Sidebar role={role} pathname={pathname} onNavigate={() => setDrawerOpen(false)} cartCount={cart.totalQuantity} pendingCount={pendingCount} />
     {drawerOpen && <div className="fixed inset-0 z-50 lg:hidden">
       <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
       <div className="relative h-full w-72 max-w-[85vw] shadow-xl"><button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation" className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full text-light-on-primary hover:bg-light-primary-container">{icon('close')}</button>
-        <Sidebar role={role} pathname={pathname} onNavigate={() => setDrawerOpen(false)} cartCount={cart.totalQuantity} mobile />
+        <Sidebar role={role} pathname={pathname} onNavigate={() => setDrawerOpen(false)} cartCount={cart.totalQuantity} pendingCount={pendingCount} mobile />
       </div>
     </div>}
     <div className="flex min-w-0 flex-1 flex-col">
