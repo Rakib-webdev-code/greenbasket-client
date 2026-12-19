@@ -123,8 +123,10 @@ function ChatPanel({ onClose, page = false }: { onClose?: () => void; page?: boo
 
 export function AssistantChat({ mode = 'floating' }: { mode?: 'floating' | 'page' }) {
   const { user } = useAuth();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   if (mode === 'page') return <main className="mx-auto w-full max-w-4xl px-4 py-6 md:px-8 md:py-10"><ChatPanel page /></main>;
+  if (pathname === '/assistant') return null;
   return <>
     <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? 'Close grocery assistant' : 'Open grocery assistant'} aria-expanded={open} className="fixed bottom-5 right-5 z-[71] grid size-14 place-items-center rounded-full border-2 border-vivid-lime bg-forest-green text-vivid-lime shadow-xl transition-transform hover:-translate-y-0.5 hover:bg-light-primary-container"><span className="material-symbols-outlined text-headline-md" aria-hidden="true">{open ? 'close' : 'smart_toy'}</span></button>
     {open && <ChatPanel onClose={() => setOpen(false)} />}
