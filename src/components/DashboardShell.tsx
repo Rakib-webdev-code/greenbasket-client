@@ -105,10 +105,14 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   useEffect(() => {
     if (user?.role !== 'manager') return;
     let active = true;
-    apiRequest<{ stats: { pendingOrders: number } }>('/manager/overview').then((overview) => {
-      if (active) setPendingCount(overview.stats.pendingOrders);
-    }).catch(() => { if (active) setPendingCount(0); });
-    return () => { active = false; };
+    const refreshPending = () => {
+      apiRequest<{ stats: { pendingOrders: number } }>('/manager/overview').then((overview) => {
+        if (active) setPendingCount(overview.stats.pendingOrders);
+      }).catch(() => { if (active) setPendingCount(0); });
+    };
+    refreshPending();
+    window.addEventListener('manager-orders-updated', refreshPending);
+    return () => { active = false; window.removeEventListener('manager-orders-updated', refreshPending); };
   }, [user?.role]);
   if (loading || redirecting || !user || (sectionRole !== undefined && (!validSectionRole || sectionRole !== user.role))) return <LoadingScreen />;
   const role = user.role;
