@@ -100,7 +100,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   }, [loading, pathname, router, sectionRole, user, validSectionRole]);
 
   useEffect(() => { setDrawerOpen(false); setProfileOpen(false); }, [pathname]);
-  if (loading || redirecting || !user) return <LoadingScreen />;
+  if (loading || redirecting || !user || (sectionRole !== undefined && (!validSectionRole || sectionRole !== user.role))) return <LoadingScreen />;
   const role = user.role;
   const initials = user.name.split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
   const signOut = async () => {
