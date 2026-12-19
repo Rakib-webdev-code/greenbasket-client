@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { apiRequest } from '@/lib/api-client';
-import { EmptyState, ProductGrid, ProductSkeletons, type Product } from '@/components/CatalogUI';
+import { EmptyState, formatBDT, ProductGrid, ProductSkeletons, type Product } from '@/components/CatalogUI';
 
 type Category = { _id: string; name: string; slug: string };
 type ResourceState<T> = { data: T; loading: boolean; error: string; reload: () => void };
@@ -149,6 +149,7 @@ function HeroSlider() {
 export default function HomePage() {
   const categories = useHomeResource<Category[]>('/categories', []);
   const featured = useHomeResource<Product[]>('/products/featured', []);
+  const offers = useHomeResource<Product[]>('/products/offers', []);
   return <main className="mx-auto max-w-[1280px] space-y-16 px-4 py-6 md:space-y-24 md:px-8 md:py-10">
     <HeroSlider />
     <Reveal>
@@ -164,6 +165,24 @@ export default function HomePage() {
         : featured.error ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-light-error/30 bg-white p-5 text-body-md text-light-error"><span>{featured.error}</span><button onClick={featured.reload} className="rounded-full border border-light-outline-variant px-4 py-2 text-label-md text-light-primary">Retry</button></div>
           : featured.data.length ? <ProductGrid products={featured.data.slice(0, 8)} className="grid-cols-1 items-stretch gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" guestRedirect="/" />
             : <EmptyState title="The market is getting ready" description="Featured groceries will appear here as soon as stores add them." action={<Link href="/shop" className="rounded-full bg-light-primary px-6 py-3 text-label-lg text-white">Browse the shop</Link>} />}
+    </Reveal>
+    <Reveal className="-mx-4 rounded-xl bg-forest-green px-4 py-10 text-white sm:-mx-8 sm:px-8 md:py-14">
+      <div id="offers" className="mx-auto max-w-[1280px]">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><SectionHeading eyebrow="A little extra value" title="Special offers" description="A fresh look at current offers from GreenBasket stores." /><Link href="/shop?sort=discount" className="mb-7 inline-flex items-center gap-2 rounded-full bg-vivid-lime px-5 py-3 text-label-lg text-on-vivid-lime transition-transform hover:-translate-y-0.5">See all offers <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></Link></div>
+        {offers.loading ? <div aria-label="Loading offers" className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="animate-pulse rounded-lg border border-dark-outline-variant bg-light-primary-container p-4"><div className="aspect-[4/3] rounded-md bg-dark-outline-variant"/><div className="mt-4 h-5 w-2/3 rounded bg-dark-outline-variant"/><div className="mt-4 h-6 w-1/2 rounded bg-dark-outline-variant"/><div className="mt-5 h-10 rounded-full bg-dark-outline-variant"/></div>)}</div>
+          : offers.error ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-dark-outline-variant bg-light-primary-container p-5 text-body-md text-white"><span>{offers.error}</span><button onClick={offers.reload} className="rounded-full border border-white/40 px-4 py-2 text-label-md text-white">Retry</button></div>
+            : offers.data.length ? <div className="grid grid-cols-1 items-stretch gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">{offers.data.slice(0, 8).map((product) => {
+              const id = product._id ?? product.id ?? '';
+              const discount = product.discountPercent ?? (product.discountPrice ? Math.round((1 - product.discountPrice / product.price) * 100) : 0);
+              return <article key={id} className="flex h-full flex-col rounded-lg border border-dark-outline-variant bg-light-primary-container p-4 transition-transform duration-200 hover:-translate-y-1">
+                <Link href={`/shop/${id}`} className="relative block overflow-hidden rounded-md"><img src={product.image} alt={product.name} className="aspect-[4/3] w-full object-cover"/><span className="absolute left-3 top-3 rounded-full bg-tangerine px-3 py-1 text-label-md text-on-tangerine">{discount}% OFF</span></Link>
+                <h3 className="mt-4 line-clamp-2 min-h-12 text-title-lg text-white">{product.name}</h3>
+                <div className="mt-3 flex items-baseline gap-2 tabular-nums"><span className="text-title-lg text-vivid-lime">{formatBDT(product.discountPrice ?? product.price)}</span><del className="text-body-md text-dark-on-surface-variant">{formatBDT(product.price)}</del><span className="text-label-md text-dark-on-surface-variant">/ {product.unit}</span></div>
+                <Link href={`/shop/${id}`} className="mt-auto inline-flex min-h-11 items-center justify-center rounded-full bg-vivid-lime px-5 py-3 text-label-lg text-on-vivid-lime transition-transform hover:-translate-y-0.5">Shop Now</Link>
+              </article>;
+            })}</div>
+              : <p className="rounded-lg border border-dark-outline-variant bg-light-primary-container p-6 text-body-md text-dark-on-surface-variant">There are no special offers right now. Check back for current store offers.</p>}
+      </div>
     </Reveal>
   </main>;
 }
