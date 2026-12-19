@@ -72,6 +72,9 @@ export function RegisterForm() {
   const schema = z.object({ name: z.string().trim().min(2, 'Enter your name'), email: z.email('Enter a valid email'), password: z.string().min(6, 'Use at least 6 characters').regex(/[A-Z]/, 'Add an uppercase letter').regex(/[a-z]/, 'Add a lowercase letter') });
   type Values = z.infer<typeof schema>;
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
+  const finishGoogleRegistration = useCallback((account?: User) => {
+    router.replace(dashboardFor(account?.role ?? role));
+  }, [role, router]);
   const submit = handleSubmit(async (values) => {
     setBusy(true);
     try {
@@ -95,6 +98,7 @@ export function RegisterForm() {
       <fieldset className="space-y-2"><legend className="text-label-lg">I’m joining as</legend><div className="grid grid-cols-2 gap-3">{(['customer', 'manager'] as const).map((accountRole) => <button key={accountRole} type="button" aria-pressed={role === accountRole} onClick={() => setRole(accountRole)} className={`rounded-md border p-3 text-left ${role === accountRole ? 'border-light-primary bg-botanical-tint' : 'border-light-outline-variant'}`}><span className="block text-label-lg">{accountRole === 'customer' ? 'Normal User' : 'Store Manager'}</span><span className="text-label-md text-light-on-surface-variant">{accountRole === 'customer' ? 'Shop local groceries' : 'Manage your store'}</span></button>)}</div></fieldset>
       <button disabled={busy} className="w-full rounded-full bg-light-primary px-6 py-4 text-label-lg text-white hover:bg-light-primary-container disabled:opacity-40">{busy ? 'Creating account…' : 'Create account'}</button>
     </form>
+    <GoogleSignInButton role={role} onSuccess={finishGoogleRegistration} />
     <p className="text-center text-body-md">Already registered? <Link className="font-semibold text-light-primary underline" href="/login">Sign in</Link></p>
   </AuthFrame>;
 }
