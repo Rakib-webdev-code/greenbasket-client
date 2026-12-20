@@ -573,6 +573,8 @@ export function ProfilePage() {
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
     [error, setError] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState("");
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -598,11 +600,21 @@ export function ProfilePage() {
     if (!profile) return;
     setSaving(true);
     try {
+      let photoURL = profile.photoURL;
+      if (photoFile) {
+        const form = new FormData(); form.append("file", photoFile);
+        const response = await fetch("/api/upload/image", { method: "POST", credentials: "include", body: form });
+        const envelope = await response.json();
+        if (!response.ok || !envelope.success) throw new Error(envelope.message ?? "Could not upload photo");
+        const uploaded = envelope.data ?? envelope;
+        photoURL = uploaded.imageUrl ?? uploaded.url ?? uploaded.image?.url ?? "";
+        if (!photoURL) throw new Error("Upload did not return an image URL");
+      }
       await apiRequest("/users/me", {
         method: "PATCH",
         body: JSON.stringify({
           name: profile.name,
-          photoURL: profile.photoURL,
+          photoURL,
           phone: profile.phone,
           address: profile.address,
         }),
@@ -613,6 +625,8 @@ export function ProfilePage() {
           body: JSON.stringify({ name: storeName }),
         });
       await refresh();
+      setPhotoFile(null);
+      setProfile({ ...profile, photoURL });
       toast.success("Profile saved");
     } catch (err) {
       toast.error(
@@ -662,7 +676,6 @@ export function ProfilePage() {
           {[
             ["name", "Full name", "text"],
             ["email", "Email address", "email"],
-            ["photoURL", "Photo URL", "url"],
             ["phone", "Phone number", "tel"],
           ].map(([key, label, type]) => (
             <label key={key} className="block text-label-lg">
@@ -679,6 +692,9 @@ export function ProfilePage() {
               />
             </label>
           ))}
+          <label className="block text-label-lg">Photo URL<input type="url" value={profile.photoURL ?? ""} onChange={(event) => { setPhotoFile(null); setProfile({ ...profile, photoURL: event.target.value }); }} className="mt-2 w-full rounded-md border border-light-outline-variant bg-white px-4 py-3 text-body-md focus:border-light-primary focus:outline-none" /></label>
+          <div className="flex flex-wrap items-center gap-3"><label className="inline-flex cursor-pointer rounded-full border border-light-outline-variant px-4 py-2 text-label-md">Upload from device<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ""; if (!file) return; if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 3 * 1024 * 1024) { setPhotoError("Choose a JPG, PNG, or WebP image up to 3 MB"); return; } setPhotoError(""); setPhotoFile(file); }} /></label>{photoFile && <><img src={URL.createObjectURL(photoFile)} alt="Selected profile photo" className="size-12 rounded-full object-cover"/><button type="button" onClick={() => setPhotoFile(null)} className="text-label-md underline">Remove photo</button></>}</div>
+          {photoError && <p className="text-body-md text-light-error">{photoError}</p>}
           <label className="block text-label-lg">
             Address
             <textarea
