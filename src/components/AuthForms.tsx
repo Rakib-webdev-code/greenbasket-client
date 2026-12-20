@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth, dashboardFor, type User } from '@/lib/auth';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
+import { PasswordField } from '@/components/PasswordField';
 import toast from 'react-hot-toast';
 
 const passwordRules = { upper: (value: string) => /[A-Z]/.test(value), lower: (value: string) => /[a-z]/.test(value), length: (value: string) => value.length >= 6 };
@@ -55,7 +56,7 @@ export function LoginForm() {
   return <AuthFrame eyebrow="Welcome back" title="Sign in to GreenBasket">
     <form className="space-y-5" onSubmit={submit}>
       <FormField label="Email address" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email?.message} {...register('email')} />
-      <FormField label="Password" type="password" autoComplete="current-password" placeholder="Your password" error={errors.password?.message} {...register('password')} />
+      <label className="block space-y-2"><span className="text-label-lg">Password</span><PasswordField autoComplete="current-password" placeholder="Your password" className={base} error={errors.password?.message} {...register('password')} /></label>
       <div className="text-right"><Link className="text-label-md text-light-primary underline" href="/forgot-password">Forgot password?</Link></div>
       <button disabled={busy} className="w-full rounded-full bg-light-primary px-6 py-4 text-label-lg text-white transition-colors hover:bg-light-primary-container disabled:cursor-not-allowed disabled:opacity-40">{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
@@ -93,7 +94,7 @@ export function RegisterForm() {
     <form className="space-y-4" onSubmit={submit}>
       <FormField label="Full name" autoComplete="name" placeholder="Your name" error={errors.name?.message} {...register('name')} />
       <FormField label="Email address" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email?.message} {...register('email')} />
-      <label className="block space-y-2"><span className="text-label-lg">Password</span><input type="password" autoComplete="new-password" placeholder="Create a password" className={base} {...register('password', { onChange: (event) => setPassword(event.target.value) })} />{errors.password && <span className="block text-body-md text-light-error">{errors.password.message}</span>}</label>
+      <label className="block space-y-2"><span className="text-label-lg">Password</span><PasswordField autoComplete="new-password" placeholder="Create a password" className={base} error={errors.password?.message} {...register('password', { onChange: (event) => setPassword(event.target.value) })} /></label>
       <ul className="space-y-1 rounded-md bg-light-surface-container-low p-3 text-label-md">{rule(passwordRules.upper(password), 'One uppercase letter')}{rule(passwordRules.lower(password), 'One lowercase letter')}{rule(passwordRules.length(password), 'At least 6 characters')}</ul>
       <fieldset className="space-y-2"><legend className="text-label-lg">I’m joining as</legend><div className="grid grid-cols-2 gap-3">{(['customer', 'manager'] as const).map((accountRole) => <button key={accountRole} type="button" aria-pressed={role === accountRole} onClick={() => setRole(accountRole)} className={`rounded-md border p-3 text-left ${role === accountRole ? 'border-light-primary bg-botanical-tint' : 'border-light-outline-variant'}`}><span className="block text-label-lg">{accountRole === 'customer' ? 'Normal User' : 'Store Manager'}</span><span className="text-label-md text-light-on-surface-variant">{accountRole === 'customer' ? 'Shop local groceries' : 'Manage your store'}</span></button>)}</div></fieldset>
       <button disabled={busy} className="w-full rounded-full bg-light-primary px-6 py-4 text-label-lg text-white hover:bg-light-primary-container disabled:opacity-40">{busy ? 'Creating account…' : 'Create account'}</button>
@@ -138,5 +139,5 @@ export function ResetForm() {
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to reset password'); }
     finally { setBusy(false); }
   });
-  return <AuthFrame eyebrow="Account help" title="Choose a new password"><form className="space-y-5" onSubmit={submit}><FormField label="New password" type="password" autoComplete="new-password" error={errors.password?.message} {...register('password')} /><FormField label="Confirm password" type="password" autoComplete="new-password" error={errors.confirm?.message} {...register('confirm')} /><button disabled={busy} className="w-full rounded-full bg-light-primary px-6 py-4 text-label-lg text-white hover:bg-light-primary-container disabled:opacity-40">{busy ? 'Updating…' : 'Update password'}</button></form></AuthFrame>;
+  return <AuthFrame eyebrow="Account help" title="Choose a new password"><form className="space-y-5" onSubmit={submit}><label className="block space-y-2"><span className="text-label-lg">New password</span><PasswordField autoComplete="new-password" className={base} error={errors.password?.message} {...register('password')} /></label><label className="block space-y-2"><span className="text-label-lg">Confirm password</span><PasswordField autoComplete="new-password" className={base} error={errors.confirm?.message} {...register('confirm')} /></label><button disabled={busy} className="w-full rounded-full bg-light-primary px-6 py-4 text-label-lg text-white hover:bg-light-primary-container disabled:opacity-40">{busy ? 'Updating…' : 'Update password'}</button></form></AuthFrame>;
 }
