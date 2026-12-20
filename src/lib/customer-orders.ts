@@ -1,7 +1,14 @@
-import { apiRequest } from '@/lib/api-client';
+import { apiRequest } from "@/lib/api-client";
 
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'ready_for_delivery' | 'out_for_delivery' | 'delivered' | 'cancelled';
-export type OrderPaymentStatus = 'paid' | 'unpaid';
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "ready_for_delivery"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled";
+export type OrderPaymentStatus = "paid" | "unpaid";
 export type CustomerOrder = {
   _id: string;
   orderNo: string;
@@ -12,18 +19,23 @@ export type CustomerOrder = {
   discount: number;
   deliveryCharge: number;
   total: number;
-  paymentMethod: 'cod' | 'sslcommerz';
+  paymentMethod: "cod" | "sslcommerz";
   paymentStatus: OrderPaymentStatus;
   status: OrderStatus;
   createdAt: string;
 };
 
-export async function loadCustomerOrders(status?: OrderStatus | '') {
-  const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  const result = await apiRequest<{ items: CustomerOrder[] }>(`/orders/my${query}`);
+export async function loadCustomerOrders(status?: OrderStatus | "") {
+  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  const result = await apiRequest<{ items: CustomerOrder[] }>(
+    `/orders/my${query}`,
+  );
   return result.items;
 }
 
 export async function cancelCustomerOrder(orderId: string) {
-  return apiRequest<{ order: CustomerOrder }>(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'PATCH' });
+  return apiRequest<{ order: CustomerOrder }>(
+    `/orders/${encodeURIComponent(orderId)}/cancel`,
+    { method: "PATCH" },
+  );
 }

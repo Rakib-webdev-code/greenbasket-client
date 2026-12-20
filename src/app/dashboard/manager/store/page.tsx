@@ -1,4 +1,4 @@
-import ManagerStorePage from '@/components/ManagerStorePage';
+import ManagerStorePage from "@/components/ManagerStorePage";
 
 export default function ManagerStoreRoute() {
   return <ManagerStorePage />;

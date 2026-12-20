@@ -1,4 +1,4 @@
-import ManagerAddProductPage from '@/components/ManagerAddProductPage';
+import ManagerAddProductPage from "@/components/ManagerAddProductPage";
 
 export default function ManagerAddProductRoute() {
   return <ManagerAddProductPage />;

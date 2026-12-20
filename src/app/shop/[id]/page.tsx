@@ -1,2 +1,4 @@
-import ProductDetailsPage from '@/components/ProductDetailsPage';
-export default function ProductRoute(){return <ProductDetailsPage/>}
+import ProductDetailsPage from "@/components/ProductDetailsPage";
+export default function ProductRoute() {
+  return <ProductDetailsPage />;
+}

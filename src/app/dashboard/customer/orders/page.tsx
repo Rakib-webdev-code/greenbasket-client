@@ -1,4 +1,4 @@
-import CustomerOrdersPage from '@/components/CustomerOrdersPage';
+import CustomerOrdersPage from "@/components/CustomerOrdersPage";
 
 export default function CustomerOrdersRoute() {
   return <CustomerOrdersPage />;
