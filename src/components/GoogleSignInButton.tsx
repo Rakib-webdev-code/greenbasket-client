@@ -40,6 +40,7 @@ declare global {
 }
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+// The page origin must be listed under Authorized JavaScript origins in the Google Cloud OAuth client.
 
 export default function GoogleSignInButton({
   role,
@@ -51,6 +52,7 @@ export default function GoogleSignInButton({
   const [scriptReady, setScriptReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const initialized = useRef(false);
   const { refresh } = useAuth();
 
   const handleCredential = useCallback(
@@ -90,29 +92,39 @@ export default function GoogleSignInButton({
   useEffect(() => {
     if (!scriptReady || !clientId || !containerRef.current || !window.google)
       return;
-    containerRef.current.replaceChildren();
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      callback: handleCredential,
+    const container = containerRef.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const render = () => {
+      if (!container.isConnected) return;
+      container.replaceChildren();
+      if (!initialized.current) {
+        window.google!.accounts.id.initialize({ client_id: clientId, callback: handleCredential });
+        initialized.current = true;
+      }
+      window.google!.accounts.id.renderButton(container, { theme: "outline", size: "large", shape: "pill", text: "continue_with", width: Math.max(240, Math.floor(container.getBoundingClientRect().width)), logo_alignment: "left" });
+    };
+    render();
+    const observer = new ResizeObserver(() => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(render, 150);
     });
-    window.google.accounts.id.renderButton(containerRef.current, {
-      theme: "outline",
-      size: "large",
-      shape: "pill",
-      text: "continue_with",
-      width: 320,
-      logo_alignment: "left",
-    });
+    observer.observe(container);
+    return () => { observer.disconnect(); if (timer) clearTimeout(timer); };
   }, [handleCredential, scriptReady]);
+
+  const [scriptFailed, setScriptFailed] = useState(false);
 
   if (!clientId) return null;
   return (
     <div className="space-y-2" aria-busy={busy}>
+      <div className="flex items-center gap-3 text-label-md text-light-on-surface-variant"><span className="h-px flex-1 bg-light-outline-variant" /><span>or</span><span className="h-px flex-1 bg-light-outline-variant" /></div>
       <Script
         src="https://accounts.google.com/gsi/client"
         strategy="afterInteractive"
         onReady={() => setScriptReady(true)}
+        onError={() => setScriptFailed(true)}
       />
+      {scriptFailed && <p className="text-center text-label-md text-light-on-surface-variant">Google sign-in is currently unavailable</p>}
       <div
         ref={containerRef}
         className={`flex min-h-11 justify-center overflow-hidden ${busy ? "pointer-events-none opacity-50" : ""}`}
