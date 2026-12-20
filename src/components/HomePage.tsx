@@ -223,5 +223,6 @@ export default function HomePage() {
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:justify-end sm:overflow-visible sm:px-0">{stores.data.slice(0, 6).map((store) => <Link key={store._id} href={`/shop?store=${encodeURIComponent(store._id)}`} className="inline-flex shrink-0 items-center gap-2 rounded-full border border-light-outline-variant bg-white px-4 py-3 text-label-md transition-colors hover:bg-botanical-tint"><span className="material-symbols-outlined text-light-secondary" aria-hidden="true">storefront</span>{store.name}</Link>)}</div>
       </div>
     </Reveal>}
+    {!stores.loading && !stores.error && stores.data.length === 0 && <Reveal><div className="border-t border-light-outline-variant pt-8 text-center"><h2 className="font-headline text-headline-md">Local stores are joining GreenBasket</h2><p className="mt-2 text-body-md text-light-on-surface-variant">Check back soon to discover nearby grocery stores.</p></div></Reveal>}
   </main>;
 }
